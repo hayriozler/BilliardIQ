@@ -1040,13 +1040,27 @@ else
     private int TargetOf(int slot) =>
         _current.IsHandicap ? (slot == 1 ? _current.Player1Target : _current.Player2Target) : _current.MatchTarget;
 
-    private int ScoreOf(int slot) => slot == 1 ? _current.Player1Score : _current.Player2Score;
+    private int ScoreOf(int slot) =>
+        (slot == 1 ? _current.Player1Score : _current.Player2Score)
+        + (slot == _current.ActivePlayer ? _current.CurrentPoints : 0);
 
     private bool ReachedTarget(int slot) => TargetOf(slot) > 0 && ScoreOf(slot) >= TargetOf(slot);
 
-    private bool TargetReached => _current.IsHandicap
-        ? ReachedTarget(1) || ReachedTarget(2)
-        : _current.MatchTarget > 0 && Math.Max(_current.Player1Score, _current.Player2Score) >= _current.MatchTarget;
+    private bool TargetReached => ReachedTarget(1) || ReachedTarget(2);
+
+    private bool PendingPointsReachTarget =>
+        _current.CurrentPoints > 0 && ReachedTarget(_current.ActivePlayer);
+
+    private void IncrementCurrentPoints()
+    {
+        var wasReached = TargetReached;
+        _current.CurrentPoints++;
+        if (!_gameEnded && !wasReached && TargetReached)
+        {
+            _showMatchEnd = true;
+            _current.ShotClockActive = false;
+        }
+    }
 
     private double TargetProgress(int slot) => TargetOf(slot) > 0 ? (double)ScoreOf(slot) / TargetOf(slot) : 0;
 
@@ -1054,13 +1068,13 @@ else
 
     private int MatchLeaderSlot => _current.IsHandicap
         ? (ReachedTarget(1) && !ReachedTarget(2) ? 1 : ReachedTarget(2) && !ReachedTarget(1) ? 2 : TargetProgress(1) >= TargetProgress(2) ? 1 : 2)
-        : _current.Player1Score >= _current.Player2Score ? 1 : 2;
+        : ScoreOf(1) >= ScoreOf(2) ? 1 : 2;
 
     private int ExtendedTargetOf(int slot, int extraPoints) =>
         Math.Max(TargetOf(slot), ScoreOf(slot)) + extraPoints;
 
     private int ExtendedTarget(int extraPoints) =>
-        Math.Max(_current.MatchTarget, Math.Max(_current.Player1Score, _current.Player2Score)) + extraPoints;
+        Math.Max(_current.MatchTarget, Math.Max(ScoreOf(1), ScoreOf(2))) + extraPoints;
 
     private string ExtendedLabel(int extraPoints) => _current.IsHandicap
         ? $"{ExtendedTargetOf(1, extraPoints)} │ {ExtendedTargetOf(2, extraPoints)}"
@@ -1195,6 +1209,11 @@ else
             return 0;
         }
 
+        if (PendingPointsReachTarget)
+        {
+            CommitCurrentPoints();
+        }
+
         var winner = DetermineWinner();
         var firstTurnAt = DbContext.MatchHistorySet
             .Where(h => h.MatchResultId == null && h.Timestamp >= _gameStartedAt)
@@ -1254,7 +1273,7 @@ else
             return;
         }
 
-        if (!_gameEnded && (_current.Player1Score > 0 || _current.Player2Score > 0))
+        if (!_gameEnded && (_current.Player1Score > 0 || _current.Player2Score > 0 || PendingPointsReachTarget))
         {
             _finishingGame = true;
             try
@@ -1563,7 +1582,7 @@ else
                 ChangeActivePlayer(2);
                 break;
             case ScoreboardCommand.IncrementPoints:
-                _current.CurrentPoints++;
+                IncrementCurrentPoints();
                 break;
             case ScoreboardCommand.DecrementPoints:
                 _current.CurrentPoints--;
