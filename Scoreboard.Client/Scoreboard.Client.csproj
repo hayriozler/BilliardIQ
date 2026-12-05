@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>59547513-7313-40f3-88ab-3e7c82edc87e</UserSecretsId>
-    <Version>1.8</Version>
+    <Version>1.9</Version>
   </PropertyGroup>
 
   <!-- publish-pi/ is git-ignored publish output (it can hold stray source copies); never compile it -->
