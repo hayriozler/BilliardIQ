@@ -4,12 +4,10 @@
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject DataContext DbContext
-@inject SystemPowerService SystemPower
 @inject BoardSessionGuard BoardSession
 @inject BoardSessionTracker BoardTracker
 @inject LanguageSync LanguageSync
 @inject StartupGate Startup
-@inject ServerClock Clock
 @inject Microsoft.Extensions.Logging.ILogger<Home> Logger
 @inject Microsoft.Extensions.Options.IOptions<RemoteSyncOptions> SyncOptions
 @using System.Text.Json
@@ -27,10 +25,9 @@
 }
 else
 {
-<div @ref="_board" class="board" tabindex="0" @onkeydown="HandleKeyDown" @onkeydown:preventDefault="PreventBoardKeyDefault" @onkeyup="HandleKeyUp" @onclick="RequestFullscreenAsync">
+<div @ref="_board" class="board" tabindex="0" @onkeydown="HandleKeyDown" @onkeydown:preventDefault="PreventBoardKeyDefault" @onclick="RequestFullscreenAsync">
 
     <header class="board-header">
-        <div class="header-clock">@Clock.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div>
         <div class="header-brand">
             <img class="header-logo" src="images/zeymera-ram.png" alt="Zeymera" />
             <span class="header-brand-label">Zeymera</span>
@@ -53,7 +50,6 @@ else
             <img class="header-logo" src="images/zeymera-ram.png" alt="Zeymera" />
             <span class="header-brand-label">Zeymera</span>
         </div>
-        <div class="header-clock right">@Clock.Now.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div>
     </header>
 
     <main class="scores">
@@ -1323,18 +1319,6 @@ else
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
-        SystemPower.NotifyKeyDown(e.Key);
-
-        if (SystemPower.IsShuttingDown)
-        {
-            return;
-        }
-
-        if (e.Key is "NumLock" or "Insert" or "Delete" && SystemPower.IsHeld("NumLock") && (SystemPower.IsHeld("Insert") || SystemPower.IsHeld("Delete")))
-        {
-            return;
-        }
-
         if (await TryCloseDialogWithDotOrDeleteAsync(e.Key))
         {
             StateHasChanged();
@@ -1563,8 +1547,6 @@ else
         return false;
     }
 
-    private void HandleKeyUp(KeyboardEventArgs e) => SystemPower.NotifyKeyUp(e.Key);
-
     private void ApplyCommand(ScoreboardCommand command, JsonElement? payload = null)
     {
         switch (command)
@@ -1660,7 +1642,7 @@ else
 
     private async Task ApplyCommandsAsync(IReadOnlyList<ScoreboardCommandMessage> messages)
     {
-        if (messages.Count == 0 || SystemPower.IsShuttingDown)
+        if (messages.Count == 0)
         {
             return;
         }
@@ -1769,12 +1751,6 @@ else
         }
     }
 
-    private TimeSpan UntilNextMinute()
-    {
-        var now = Clock.Now;
-        return TimeSpan.FromSeconds(60 - now.Second - now.Millisecond / 1000.0) + TimeSpan.FromMilliseconds(100);
-    }
-
     private async Task RunShotClockAsync(CancellationToken token)
     {
         try
@@ -1785,9 +1761,9 @@ else
                 {
                     await RunActiveShotClockAsync(token);
                 }
-                else if (!await _shotClockWake.WaitAsync(UntilNextMinute(), token))
+                else
                 {
-                    await RefreshHeaderClockAsync();
+                    await _shotClockWake.WaitAsync(token);
                 }
             }
         }
@@ -1815,21 +1791,9 @@ else
         }
     }
 
-    private async Task RefreshHeaderClockAsync()
-    {
-        try
-        {
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            Logger.LogError(ex, "Header clock refresh failed.");
-        }
-    }
-
     private void ShotClockTick(double elapsedSeconds)
     {
-        if (SystemPower.IsShuttingDown || !_current.ShotClockActive)
+        if (!_current.ShotClockActive)
         {
             return;
         }

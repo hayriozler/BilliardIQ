@@ -61,7 +61,6 @@ try
 
     builder.Services.AddDbContextFactory<DataContext>(options => options.UseSqlite($"Data Source={dbName}"));
     builder.Services.AddScoped<LocalizationService>();
-    builder.Services.AddSingleton<SystemPowerService>();
     builder.Services.AddSingleton<BoardSessionGuard>();
     builder.Services.AddSingleton<LanguageSync>();
     builder.Services.AddScoped<BoardSessionTracker>();
@@ -71,9 +70,7 @@ try
     builder.Services.AddTransient<TransientRetryHandler>();
     builder.Services.AddHttpClient(nameof(RemoteSyncService), c => c.Timeout = Timeout.InfiniteTimeSpan).AddHttpMessageHandler<TransientRetryHandler>();
     builder.Services.AddHostedService<RemoteSyncService>();
-    builder.Services.AddSingleton<ServerClock>();
-    builder.Services.AddTransient<ServerClockHandler>();
-    builder.Services.AddHttpClient(nameof(RemotePullService), c => c.Timeout = Timeout.InfiniteTimeSpan).AddHttpMessageHandler<TransientRetryHandler>().AddHttpMessageHandler<ServerClockHandler>();
+    builder.Services.AddHttpClient(nameof(RemotePullService), c => c.Timeout = Timeout.InfiniteTimeSpan).AddHttpMessageHandler<TransientRetryHandler>();
     builder.Services.AddHostedService<RemotePullService>();
 
     step = "building the application";
@@ -82,19 +79,6 @@ try
 
     step = "initializing the database";
     RunWithRetry(() => app.Services.InitializeDb(), attempts: 5, delay: TimeSpan.FromSeconds(2));
-
-    step = "reading the time zone setting";
-    try
-    {
-        using var scope = app.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<DataContext>();
-        var zoneId = db.SettingsSet.AsNoTracking().Where(s => s.Id == "TimeZone").Select(s => s.Value).FirstOrDefault();
-        app.Services.GetRequiredService<ServerClock>().UseTimeZone(zoneId);
-    }
-    catch (SqliteException ex)
-    {
-        Log.Warning(ex, "Could not read the time zone setting; the system time zone is used for now");
-    }
 
     step = "configuring the request pipeline";
     app.UseStaticFiles();

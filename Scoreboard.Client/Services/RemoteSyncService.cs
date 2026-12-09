@@ -9,7 +9,6 @@ public partial class RemoteSyncService(
     IDbContextFactory<DataContext> dbFactory,
     IHttpClientFactory httpClientFactory,
     IOptions<RemoteSyncOptions> options,
-    SystemPowerService systemPower,
     StartupGate startup,
     ILogger<RemoteSyncService> logger) : BackgroundService
 {
@@ -94,11 +93,6 @@ public partial class RemoteSyncService(
 
     private async Task SyncOnceAsync(HttpClient? http, CancellationToken ct)
     {
-        if (systemPower.IsShuttingDown)
-        {
-            return;
-        }
-
         await using var db = await dbFactory.CreateDbContextAsync(ct);
 
         if (http is not null)
