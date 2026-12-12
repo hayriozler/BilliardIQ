@@ -202,9 +202,8 @@ else
                 <div class="warmup-picker-options match-end-options">
                     <button @onclick="() => DispatchAsync(ScoreboardCommand.ExtendMatch, 5)">+5 &rarr; @ExtendedLabel(5) <small>[5]</small></button>
                     <button @onclick="() => DispatchAsync(ScoreboardCommand.ExtendMatch, 10)">+10 &rarr; @ExtendedLabel(10) <small>[0]</small></button>
-                    <button @onclick="() => DispatchAsync(ScoreboardCommand.NewGame)">@L.T("NewGame") <small>[*]</small></button>
                 </div>
-                <button class="picker-close" @onclick="() => _showMatchEnd = false">@L.T("Close") <small>[Del]</small></button>
+                <button class="picker-close" @onclick="() => DispatchAsync(ScoreboardCommand.NewGame)">@L.T("Close") <small>[Del]</small></button>
             </div>
         </div>
     }
@@ -1388,10 +1387,6 @@ else
                 case "0" or "Insert":
                     await DispatchAsync(ScoreboardCommand.ExtendMatch, 10);
                     break;
-                case "Delete" or ".":
-                    _showMatchEnd = false;
-                    StateHasChanged();
-                    break;
             }
 
             return;
@@ -1496,7 +1491,7 @@ else
 
         if (_showMatchEnd)
         {
-            _showMatchEnd = false;
+            await DispatchAsync(ScoreboardCommand.NewGame);
             return true;
         }
 
