@@ -138,6 +138,8 @@ public static class DbInitializerExtension
             AddColumnIfMissing(db, table, "Player2Target", "INTEGER NOT NULL DEFAULT 0");
         }
 
+        AddColumnIfMissing(db, "scoreboard_state", "GameStartedAt", "TEXT NULL");
+
         return sp;
     }
 

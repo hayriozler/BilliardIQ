@@ -577,6 +577,13 @@ else
             _current= saved;
         }
         else _current = game;
+
+        if (_current.GameStartedAt is null)
+        {
+            _current.GameStartedAt = DateTime.Now;
+            await DbContext.SaveChangesAsync();
+        }
+
         WakeShotClock();
         ResolvePlayers();
     }
@@ -1176,7 +1183,7 @@ else
 
         var historyPlayerId = scoringSlot == 1 ? _current.Player1Id : _current.Player2Id;
         var historyInning = DbContext.MatchHistorySet
-            .Count(h => h.MatchResultId == null && h.Timestamp >= _gameStartedAt && h.PlayerId == historyPlayerId) + 1;
+            .Count(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt && h.PlayerId == historyPlayerId) + 1;
         DbContext.MatchHistorySet.Add(new MatchHistory
         {
             Timestamp = DateTime.Now,
@@ -1195,7 +1202,7 @@ else
     }
 
     private bool _gameEnded;
-    private DateTime _gameStartedAt = DateTime.Now;
+    private DateTime GameStartedAt => _current.GameStartedAt ?? DateTime.Now;
 
     private int EndGame(bool celebrate = true)
     {
@@ -1211,7 +1218,7 @@ else
 
         var winner = DetermineWinner();
         var firstTurnAt = DbContext.MatchHistorySet
-            .Where(h => h.MatchResultId == null && h.Timestamp >= _gameStartedAt)
+            .Where(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt)
             .OrderBy(h => h.Timestamp)
             .Select(h => (DateTime?)h.Timestamp)
             .FirstOrDefault();
@@ -1234,7 +1241,7 @@ else
             Player1Target = _current.IsHandicap ? _current.Player1Target : 0,
             Player2Target = _current.IsHandicap ? _current.Player2Target : 0,
             Winner = winner,
-            StartedAt = firstTurnAt ?? _gameStartedAt,
+            StartedAt = firstTurnAt ?? GameStartedAt,
             EndedAt = DateTime.Now
         };
         using var transaction = DbContext.Database.BeginTransaction();
@@ -1243,7 +1250,7 @@ else
 
         var resultId = matchResult.Id;
         DbContext.MatchHistorySet
-            .Where(h => h.MatchResultId == null && h.Timestamp >= _gameStartedAt)
+            .Where(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt)
             .ExecuteUpdate(s => s.SetProperty(h => h.MatchResultId, resultId));
         transaction.Commit();
 
@@ -1294,7 +1301,7 @@ else
         _gameEnded = false;
         _showMatchEnd = false;
         _ = SetFireworksAsync(0);
-        _gameStartedAt = DateTime.Now;
+        _current.GameStartedAt = DateTime.Now;
         _current.Player1Score = 0;
         _current.Player2Score = 0;
         _current.Player1Avg = 0;
@@ -1697,7 +1704,7 @@ else
         _current.ActivePlayer = _current.ActivePlayer == 1 ? 2 : 1;
         RecalculateAverages();
 
-        foreach (var row in DbContext.MatchHistorySet.Where(h => h.MatchResultId == null && h.Timestamp >= _gameStartedAt))
+        foreach (var row in DbContext.MatchHistorySet.Where(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt))
         {
             row.PlayerSlot = row.PlayerSlot == 1 ? 2 : 1;
         }

@@ -23,5 +23,6 @@ public class ScoreboardState
     public double ShotClockRemaining { get; set; } = 40;
     public bool ShotClockActive { get; set; }
     public int ActivePlayer { get; set; } = 1;
+    public DateTime? GameStartedAt { get; set; }
 
 }
