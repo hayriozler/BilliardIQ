@@ -87,7 +87,7 @@ public class ScoreboardDataService(DataContext db, ClubService clubs, PlayerServ
         var keys = JsonSerializer.Deserialize<List<PendingKey>>(state.PendingKeys) ?? [];
         if (keys.Count > 0)
         {
-            await db.Database.ExecuteSqlInterpolatedAsync(EntityChangeSql.Remove(
+            await db.Database.ExecuteSqlAsync(EntityChangeSql.Remove(
                 state.OrganizationId, tableId, [.. keys.Select(k => k.Entity)], [.. keys.Select(k => k.Id)], [.. keys.Select(k => k.Seq)]));
         }
 

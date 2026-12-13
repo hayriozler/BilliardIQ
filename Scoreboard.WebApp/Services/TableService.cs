@@ -327,8 +327,8 @@ public class TableService(DataContext db)
 
     private async Task ForgetScoreboardAsync(int tableId)
     {
-        await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"EntityChange\" WHERE \"TableId\" = {tableId}");
-        await db.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM \"ClientSync\" WHERE \"TableId\" = {tableId}");
+        await db.Database.ExecuteSqlAsync($"DELETE FROM \"EntityChange\" WHERE \"TableId\" = {tableId}");
+        await db.Database.ExecuteSqlAsync($"DELETE FROM \"ClientSync\" WHERE \"TableId\" = {tableId}");
     }
 
     private async Task<BilliardTable> FindTableAsync(int tableId) =>

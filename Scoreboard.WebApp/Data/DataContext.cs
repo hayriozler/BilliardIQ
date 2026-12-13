@@ -406,7 +406,7 @@ public class DataContext(DbContextOptions<DataContext> options, IOrganizationSer
         var result = base.SaveChanges(acceptAllChangesOnSuccess);
         foreach (var (OrganizationId, Entity, Id, Deleted) in ResolveChanges(pending))
         {
-            Database.ExecuteSqlInterpolated(EntityChangeSql.Upsert(OrganizationId, Entity, Id, Deleted));
+            Database.ExecuteSqlAsync(EntityChangeSql.Upsert(OrganizationId, Entity, Id, Deleted));
         }
 
         transaction?.Commit();
@@ -426,7 +426,7 @@ public class DataContext(DbContextOptions<DataContext> options, IOrganizationSer
         var result = await base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
         foreach (var (OrganizationId, Entity, Id, Deleted) in ResolveChanges(pending))
         {
-            await Database.ExecuteSqlInterpolatedAsync(EntityChangeSql.Upsert(OrganizationId, Entity, Id, Deleted), cancellationToken);
+            await Database.ExecuteSqlAsync(EntityChangeSql.Upsert(OrganizationId, Entity, Id, Deleted), cancellationToken);
         }
 
         if (transaction is not null)

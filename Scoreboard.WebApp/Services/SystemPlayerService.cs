@@ -13,7 +13,7 @@ public class SystemPlayerService(DataContext db)
     {
         foreach (var slot in new[] { 1, 2 })
         {
-            await db.Database.ExecuteSqlInterpolatedAsync(EntityChangeSql.Upsert(organizationId, nameof(Player), slot, false));
+            await db.Database.ExecuteSqlAsync(EntityChangeSql.Upsert(organizationId, nameof(Player), slot, false));
         }
     }
 
@@ -22,7 +22,7 @@ public class SystemPlayerService(DataContext db)
         foreach (var slot in new[] { 1, 2 })
         {
             var name = NameFor(slot, Loc.DefaultLanguage);
-            await db.Database.ExecuteSqlInterpolatedAsync($"""
+            await db.Database.ExecuteSqlAsync($"""
                 INSERT INTO "Player" ("Id", "FirstName", "LastName", "DisplayName", "IsGuest", "IsPublicProfile", "Level",
                                          "IsSystem", "SystemSlot", "CreatedAt", "UpdatedAt")
                 VALUES ({slot}, {name}, '', {name}, TRUE, FALSE, {(int)Level.Intermidiate}, TRUE, {slot}, now(), now())

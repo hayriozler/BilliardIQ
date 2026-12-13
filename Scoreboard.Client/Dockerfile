@@ -30,8 +30,11 @@ COPY --from=publish /app/publish .
 # The SQLite database, player photos and logs live in these folders; they are mounted as volumes
 # (docker-compose.yml), so they must exist and belong to the unprivileged app user.
 USER root
-RUN mkdir -p wwwroot/Db wwwroot/PlayerSet logs \
-    && chown -R $APP_UID:$APP_UID wwwroot/Db wwwroot/PlayerSet logs
+
+RUN mkdir -p /app/wwwroot/Db /app/wwwroot/PlayerSet /app/logs \
+    && chown -R ${APP_UID}:${APP_UID} /app/wwwroot/Db /app/wwwroot/PlayerSet /app/logs \
+    && chmod -R 775 /app/wwwroot/Db /app/wwwroot/PlayerSet /app/logs
+
 USER $APP_UID
 
 ENTRYPOINT ["dotnet", "Scoreboard.Client.dll"]
