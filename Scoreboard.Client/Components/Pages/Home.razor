@@ -1510,33 +1510,7 @@ else
 
         if (_targetEntrySlot != 0)
         {
-            SaveTargetBufferToCurrentSlot();
-
-            var player1Target = Math.Clamp(_targetPlayer1Value ?? (_current.IsHandicap ? _current.Player1Target : _current.MatchTarget), MinHandicapTarget, MaxHandicapTarget);
-            var player2Target = Math.Clamp(_targetPlayer2Value ?? (_current.IsHandicap ? _current.Player2Target : _current.MatchTarget), MinHandicapTarget, MaxHandicapTarget);
-            var enableHandicap = player1Target != player2Target;
-
-            if (enableHandicap)
-            {
-                if (!_current.IsHandicap)
-                {
-                    await DispatchAsync(ScoreboardCommand.ToggleHandicap);
-                }
-
-                await DispatchAsync(ScoreboardCommand.SetPlayer1Target, player1Target);
-                await DispatchAsync(ScoreboardCommand.SetPlayer2Target, player2Target);
-            }
-            else
-            {
-                await DispatchAsync(ScoreboardCommand.SetMatchTarget, Math.Clamp(player1Target, MinMatchTarget, MaxMatchTarget));
-                if (_current.IsHandicap)
-                {
-                    await DispatchAsync(ScoreboardCommand.ToggleHandicap);
-                }
-            }
-
             CloseTargetEntry();
-            _matchInputKey++;
             return true;
         }
 
