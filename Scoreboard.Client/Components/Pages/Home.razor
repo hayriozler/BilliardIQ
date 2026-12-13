@@ -907,6 +907,12 @@ else
         if (_targetEntrySlot == 1)
         {
             _targetPlayer1Value = clamped;
+            if (!_current.IsHandicap && _targetPlayer2Value == _current.MatchTarget)
+            {
+                _targetPlayer2Value = clamped;
+            }
+
+            _targetEntrySlot = 2;
             _targetBuffer = "";
             StateHasChanged();
             return;
