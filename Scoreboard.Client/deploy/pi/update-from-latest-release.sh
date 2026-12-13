@@ -19,8 +19,7 @@ fi
 
 read -r -p "Enter target folder (absolute path): " TARGET_DIR
 if [ -z "${TARGET_DIR}" ]; then
-	echo "Target folder is required." >&2
-	exit 1
+	TARGET_DIR="/home/admin/billiardiq-scoreboard"
 fi
 
 mkdir -p "$TARGET_DIR"
