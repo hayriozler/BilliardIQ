@@ -1400,6 +1400,9 @@ else
                 case "0" or "Insert":
                     await DispatchAsync(ScoreboardCommand.ExtendMatch, 10);
                     break;
+                case "-" or "_" when _current.CurrentPoints > 0:
+                    await DispatchAsync(ScoreboardCommand.DecrementPoints);
+                    break;
             }
 
             return;
@@ -1550,6 +1553,11 @@ else
                 break;
             case ScoreboardCommand.DecrementPoints:
                 _current.CurrentPoints--;
+                if (_showMatchEnd && !TargetReached)
+                {
+                    _showMatchEnd = false;
+                }
+
                 break;
             case ScoreboardCommand.CommitPoints:
                 CommitCurrentPoints();
