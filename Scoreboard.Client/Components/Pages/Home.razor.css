@@ -439,7 +439,7 @@
 
 .stat-bar {
     display: grid;
-    grid-template-columns: 1fr minmax(180px, 0.6fr) 1fr;
+    grid-template-columns: 1fr minmax(150px, 0.45fr) 1fr;
     gap: 2.5vw;
 }
 
