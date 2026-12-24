@@ -1329,8 +1329,40 @@ else
         ResolvePlayers();
     }
 
+    private static readonly TimeSpan KeyDebounceWindow = TimeSpan.FromMilliseconds(100);
+    private readonly Dictionary<string, DateTime> _lastKeyAtUtc = new();
+
+    private bool IsRepeatOrBounce(KeyboardEventArgs e)
+    {
+        if (e.Key is not ("Enter" or "+" or "=" or "-" or "_"))
+        {
+            return false;
+        }
+
+        if (e.Repeat)
+        {
+            return true;
+        }
+
+        var now = DateTime.UtcNow;
+        if (_lastKeyAtUtc.TryGetValue(e.Key, out var last) && now - last < KeyDebounceWindow)
+        {
+            return true;
+        }
+
+        _lastKeyAtUtc[e.Key] = now;
+        return false;
+    }
+
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
+        Console.WriteLine($"TEMP-KEYDIAG key={e.Key} repeat={e.Repeat} t={new DateTimeOffset(DateTime.UtcNow).ToUnixTimeMilliseconds()} session={_sessionId}");
+
+        if (IsRepeatOrBounce(e))
+        {
+            return;
+        }
+
         if (await TryCloseDialogWithDotOrDeleteAsync(e.Key))
         {
             StateHasChanged();
