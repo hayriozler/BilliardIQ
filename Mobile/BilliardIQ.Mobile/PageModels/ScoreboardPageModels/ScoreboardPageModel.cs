@@ -193,8 +193,8 @@ public partial class ScoreboardPageModel : BasePageModel
         {
             if (state.Player1DisplayName is not null) Player1Name = state.Player1DisplayName;
             if (state.Player2DisplayName is not null) Player2Name = state.Player2DisplayName;
-            if (state.Player1Score is { } p1) Player1Score = p1;
-            if (state.Player2Score is { } p2) Player2Score = p2;
+            if (state.Player1Score is { } p1) Player1Score = Math.Max(0, p1);
+            if (state.Player2Score is { } p2) Player2Score = Math.Max(0, p2);
             if (state.ActivePlayer is { } active) ActivePlayer = active;
             if (state.MatchTarget is { } target) MatchTarget = target;
             if (state.Player1Avg is { } avg1) Player1Average = avg1;
@@ -496,8 +496,8 @@ public partial class ScoreboardPageModel : BasePageModel
     public Color Player1ArrowColor => IsPlayer1Active ? Color.FromArgb("#2E7D32") : Color.FromArgb("#9E9E9E");
     public Color Player2ArrowColor => IsPlayer2Active ? Color.FromArgb("#F9A825") : Color.FromArgb("#9E9E9E");
 
-    public int DisplayedPlayer1Score => Player1Score + (IsPlayer1Active ? PendingDelta : 0);
-    public int DisplayedPlayer2Score => Player2Score + (IsPlayer2Active ? PendingDelta : 0);
+    public int DisplayedPlayer1Score => Math.Max(0, Player1Score + (IsPlayer1Active ? PendingDelta : 0));
+    public int DisplayedPlayer2Score => Math.Max(0, Player2Score + (IsPlayer2Active ? PendingDelta : 0));
     public bool HasPendingDelta => PendingDelta != 0;
     public string PendingDeltaText => PendingDelta.ToString();
     public Color PendingDeltaColor => PendingDelta >= 0 ? Color.FromArgb("#2E7D32") : Color.FromArgb("#C62828");

@@ -78,7 +78,7 @@ else
                 </div>
             }
             <div class="score-wrap">
-                <div class="player-score">@_current.Player1Score</div>
+                <div class="player-score">@Math.Max(0, _current.Player1Score)</div>
                 @if (_current.ActivePlayer == 1)
                 {
                     <span class="ball white score-ball" aria-hidden="true"></span>
@@ -133,7 +133,7 @@ else
                 </div>
             }
             <div class="score-wrap">
-                <div class="player-score yellow">@_current.Player2Score</div>
+                <div class="player-score yellow">@Math.Max(0, _current.Player2Score)</div>
                 @if (_current.ActivePlayer == 2)
                 {
                     <span class="ball yellow score-ball" aria-hidden="true"></span>
@@ -576,7 +576,12 @@ else
             await DbContext.SaveChangesAsync();
             _current= saved;
         }
-        else _current = game;
+        else
+        {
+            _current = game;
+            _current.Player1Score = Math.Max(0, _current.Player1Score);
+            _current.Player2Score = Math.Max(0, _current.Player2Score);
+        }
 
         if (_current.GameStartedAt is null)
         {
@@ -1049,8 +1054,8 @@ else
         _current.IsHandicap ? (slot == 1 ? _current.Player1Target : _current.Player2Target) : _current.MatchTarget;
 
     private int ScoreOf(int slot) =>
-        (slot == 1 ? _current.Player1Score : _current.Player2Score)
-        + (slot == _current.ActivePlayer ? _current.CurrentPoints : 0);
+        Math.Max(0, (slot == 1 ? _current.Player1Score : _current.Player2Score)
+        + (slot == _current.ActivePlayer ? _current.CurrentPoints : 0));
 
     private bool ReachedTarget(int slot) => TargetOf(slot) > 0 && ScoreOf(slot) >= TargetOf(slot);
 
@@ -1161,24 +1166,25 @@ else
     {
         var player1Turns = _current.ActivePlayer == 2 ? _current.Inning : _current.Inning - 1;
         var player2Turns = _current.Inning - 1;
-        _current.Player1Avg = player1Turns > 0 ? (double)_current.Player1Score / player1Turns : 0;
-        _current.Player2Avg = player2Turns > 0 ? (double)_current.Player2Score / player2Turns : 0;
+        _current.Player1Avg = player1Turns > 0 ? (double)Math.Max(0, _current.Player1Score) / player1Turns : 0;
+        _current.Player2Avg = player2Turns > 0 ? (double)Math.Max(0, _current.Player2Score) / player2Turns : 0;
     }
 
     private void CommitCurrentPoints()
     {
-        var points = _current.CurrentPoints;
         var scoringSlot = _current.ActivePlayer;
+        var previousScore = Math.Max(0, scoringSlot == 1 ? _current.Player1Score : _current.Player2Score);
+        var points = Math.Max(0, previousScore + _current.CurrentPoints) - previousScore;
 
         if (_current.ActivePlayer == 1)
         {
-            _current.Player1Score += points;
+            _current.Player1Score = previousScore + points;
             _current.Player1HighRun = Math.Max(_current.Player1HighRun, points);
             _current.ActivePlayer = 2;
         }
         else
         {
-            _current.Player2Score += points;
+            _current.Player2Score = previousScore + points;
             _current.Player2HighRun = Math.Max(_current.Player2HighRun, points);
             _current.Inning++;
             _current.ActivePlayer = 1;
@@ -1233,12 +1239,12 @@ else
             PlayedAt = DateTime.Now,
             Player1Id = _current.Player1Id,
             Player1Name = GetDisplayName(1),
-            Player1Score = _current.Player1Score,
+            Player1Score = Math.Max(0, _current.Player1Score),
             Player1Avg = _current.Player1Avg,
             Player1HighRun = _current.Player1HighRun,
             Player2Id = _current.Player2Id,
             Player2Name = GetDisplayName(2),
-            Player2Score = _current.Player2Score,
+            Player2Score = Math.Max(0, _current.Player2Score),
             Player2Avg = _current.Player2Avg,
             Player2HighRun = _current.Player2HighRun,
             Inning = Math.Max(0, _current.ActivePlayer == 1 ? _current.Inning - 1 : _current.Inning),
