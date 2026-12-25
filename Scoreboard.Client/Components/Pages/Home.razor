@@ -1356,8 +1356,6 @@ else
 
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
-        Console.WriteLine($"TEMP-KEYDIAG key={e.Key} repeat={e.Repeat} t={new DateTimeOffset(DateTime.UtcNow).ToUnixTimeMilliseconds()} session={_sessionId}");
-
         if (IsRepeatOrBounce(e))
         {
             return;
