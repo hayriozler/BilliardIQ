@@ -399,7 +399,7 @@ else
                 if (exact is null && !longer)
                 {
                     _pickerBuffer = "";
-                    _ = ShowNoticeAsync(L.T("NoPlayerWithShortcut"));
+                    _ = FireAndLogAsync(() => ShowNoticeAsync(L.T("NoPlayerWithShortcut")));
                 }
 
                 break;
@@ -548,7 +548,7 @@ else
         LanguageSync.Changed += OnServerLanguageChanged;
         BoardSession.SessionReplaced += OnBoardSessionReplaced;
         UpdateDefaultPlayers();
-        _ = RunShotClockAsync(_shotClockCts.Token);
+        _ = FireAndLogAsync(() => RunShotClockAsync(_shotClockCts.Token));
         var game = await DbContext.ScoreboardStateSet.Where(p => p.Id == 1).FirstOrDefaultAsync();
         if (game is null)
         {
@@ -960,13 +960,28 @@ else
     {
         if (IsTakenByOtherSide(slot, playerId))
         {
-            _ = ShowNoticeAsync(L.T("PlayerAlreadySelected"));
+            _ = FireAndLogAsync(() => ShowNoticeAsync(L.T("PlayerAlreadySelected")));
             return;
         }
 
         if (slot == 1) _current.Player1Id = playerId; else _current.Player2Id = playerId;
         ResolvePlayers();
         _showPlayerPicker = null;
+    }
+
+    private async Task FireAndLogAsync(Func<Task> work)
+    {
+        try
+        {
+            await work();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Background task failed.");
+        }
     }
 
     private string? _notice;
@@ -1271,7 +1286,7 @@ else
         _gameEnded = true;
         if (celebrate && winner != 0)
         {
-            _ = SetFireworksAsync(winner);
+            _ = FireAndLogAsync(() => SetFireworksAsync(winner));
         }
 
         return winner;
@@ -1312,7 +1327,7 @@ else
     {
         _gameEnded = false;
         _showMatchEnd = false;
-        _ = SetFireworksAsync(0);
+        _ = FireAndLogAsync(() => SetFireworksAsync(0));
         _current.GameStartedAt = DateTime.Now;
         _current.Player1Score = 0;
         _current.Player2Score = 0;

@@ -7,7 +7,7 @@ using Scoreboard.Client.Services;
 using Serilog;
 using Serilog.Events;
 
-Log.Logger = new LoggerConfiguration().WriteTo.Console().CreateLogger();
+Log.Logger = new LoggerConfiguration().WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Error).CreateLogger();
 var step = "creating the host builder";
 
 try
@@ -29,9 +29,12 @@ try
     var loggerConfig = new LoggerConfiguration()
         .MinimumLevel.Is(ParseLogLevel(logLevelSection["Default"]))
         .Enrich.FromLogContext()
-        .WriteTo.Console()
+        .WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Error)
         .WriteTo.File(
             Path.Combine(logsFolder, "scoreboard-.log"),
+            restrictedToMinimumLevel: LogEventLevel.Error,
+            buffered: true,
+            flushToDiskInterval: TimeSpan.FromSeconds(5),
             rollingInterval: RollingInterval.Day,
             retainedFileCountLimit: 14,
             outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}{NewLine}    {Message:lj}{NewLine}{Exception}");
@@ -46,6 +49,16 @@ try
 
     Log.Logger = loggerConfig.CreateLogger();
     builder.Host.UseSerilog();
+
+    AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+    {
+        Log.Fatal(e.ExceptionObject as Exception, "Unhandled exception (terminating: {IsTerminating})", e.IsTerminating);
+        if (e.IsTerminating)
+        {
+            Log.CloseAndFlush();
+        }
+    };
+    TaskScheduler.UnobservedTaskException += (_, e) => Log.Error(e.Exception, "Unobserved task exception");
 
     step = "creating the database folder";
     string folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "Db");
@@ -157,7 +170,7 @@ static void RunWithRetry(Action action, int attempts, TimeSpan delay)
         }
         catch (Exception ex) when (attempt < attempts && ex is SqliteException or IOException)
         {
-            Log.Warning(ex, "Database initialization failed (attempt {Attempt} of {Attempts}); retrying in {Delay} s", attempt, attempts, delay.TotalSeconds);
+            Log.Error(ex, "Database initialization failed (attempt {Attempt} of {Attempts}); retrying in {Delay} s", attempt, attempts, delay.TotalSeconds);
             Thread.Sleep(delay);
         }
     }

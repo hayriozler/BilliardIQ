@@ -20,6 +20,7 @@ public partial class RemotePullService(
 
     private readonly RemoteSyncOptions _options = options.Value;
     private bool _resync = true;
+    private readonly FailureThrottle _failures = new(TimeSpan.FromMinutes(10));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -65,7 +66,10 @@ public partial class RemotePullService(
                 catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                 {
                     _resync = true;
-                    LogPullTickFailed(ex);
+                    if (_failures.ShouldLog(ex))
+                    {
+                        LogPullTickFailed(ex);
+                    }
                 }
             } while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -107,7 +111,10 @@ public partial class RemotePullService(
                 if (organization is null)
                 {
                     var ex = new InvalidOperationException("Organization data is null");
-                    LogReceivedFailed("Organization data is null", ex);
+                    if (_failures.ShouldLog(ex))
+                    {
+                        LogReceivedFailed("Organization data is null", ex);
+                    }
                     return;
                 }
             }
@@ -125,7 +132,10 @@ public partial class RemotePullService(
         catch (HttpRequestException e)
         {
             _resync = true;
-            LogReceivedFailed(e.Message, e);
+            if (_failures.ShouldLog(e))
+            {
+                LogReceivedFailed(e.Message, e);
+            }
             return;
         }
 
@@ -548,7 +558,7 @@ public partial class RemotePullService(
     [LoggerMessage(Level = LogLevel.Warning, Message = "RemotePull is enabled but RemoteSync:BaseUrl '{BaseUrl}' is not a valid http(s) URL - skipping remote data pull.")]
     private partial void LogPullInvalidBaseUrl(string baseUrl);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote pull tick failed; will retry next interval.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Remote pull tick failed; will retry next interval.")]
     private partial void LogPullTickFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "RemotePull could not start; remote data pull is disabled for this run.")]

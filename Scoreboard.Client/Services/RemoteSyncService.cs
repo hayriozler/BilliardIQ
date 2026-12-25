@@ -19,6 +19,7 @@ public partial class RemoteSyncService(
     private const int _historyKeepDays = 3;
 
     private readonly RemoteSyncOptions _options = options.Value;
+    private readonly FailureThrottle _failures = new(TimeSpan.FromMinutes(10));
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -54,7 +55,10 @@ public partial class RemoteSyncService(
                 }
                 catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
                 {
-                    LogSyncTickFailed(ex);
+                    if (_failures.ShouldLog(ex))
+                    {
+                        LogSyncTickFailed(ex);
+                    }
                 }
             } while (await timer.WaitForNextTickAsync(stoppingToken));
         }
@@ -244,7 +248,7 @@ public partial class RemoteSyncService(
     [LoggerMessage(Level = LogLevel.Warning, Message = "RemoteSync could not set up its HTTP client (check RemoteSync:ClientId) - skipping match result push.")]
     private partial void LogSyncClientFailed(Exception ex);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Remote sync tick failed; will retry next interval.")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "Remote sync tick failed; will retry next interval.")]
     private partial void LogSyncTickFailed(Exception ex);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "RemoteSync could not start; match result push is disabled for this run.")]
