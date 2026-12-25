@@ -67,7 +67,10 @@ public partial class RemoteSyncService(
         }
         catch (Exception ex)
         {
-            LogSyncStartFailed(ex);
+            if (_failures.ShouldLog(ex))
+            {
+                LogSyncStartFailed(ex);
+            }
         }
     }
 

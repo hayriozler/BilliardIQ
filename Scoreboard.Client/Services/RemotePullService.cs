@@ -78,7 +78,10 @@ public partial class RemotePullService(
         }
         catch (Exception ex)
         {
-            LogPullStartFailed(ex);
+            if (_failures.ShouldLog(ex))
+            {
+                LogPullStartFailed(ex);
+            }
         }
     }
 

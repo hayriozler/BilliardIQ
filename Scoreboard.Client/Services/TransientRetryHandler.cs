@@ -1,6 +1,6 @@
 namespace Scoreboard.Client.Services;
 
-public sealed class TransientRetryHandler(ILogger<TransientRetryHandler> logger) : DelegatingHandler
+public sealed class TransientRetryHandler : DelegatingHandler
 {
     private static readonly TimeSpan[] _delays =
     [
@@ -39,7 +39,6 @@ public sealed class TransientRetryHandler(ILogger<TransientRetryHandler> logger)
             }
 
             var delay = _delays[attempt];
-            logger.LogWarning("{Method} {Uri} failed ({Reason}), retry {Attempt} of {Max} in {Delay} s", request.Method, request.RequestUri, reason, attempt + 1, _delays.Length, delay.TotalSeconds);
             await Task.Delay(delay, cancellationToken);
         }
     }
