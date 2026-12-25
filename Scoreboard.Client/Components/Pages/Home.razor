@@ -487,6 +487,16 @@ else
         _ = InvokeAsync(() =>
         {
             UpdateDefaultPlayers();
+            if (_current is not null)
+            {
+                ResolvePlayers();
+                LoadOrganizationName();
+                if (_showPlayerPicker is not null)
+                {
+                    LoadRoster();
+                }
+            }
+
             StateHasChanged();
         });
 
@@ -591,6 +601,7 @@ else
 
         WakeShotClock();
         ResolvePlayers();
+        LoadOrganizationName();
     }
 
     private int DefaultPlayerId(int slot) =>
@@ -621,20 +632,6 @@ else
         _resolvedTeam2 = _resolvedPlayer2?.TeamId is int teamId2 ? DbContext.TeamSet.AsNoTracking().FirstOrDefault(t => t.Id == teamId2) : null;
     }
 
-    protected override bool ShouldRender()
-    {
-        if (!_boardOccupiedElsewhere)
-        {
-            ResolvePlayers();
-            LoadOrganizationName();
-            if (_showPlayerPicker is not null)
-            {
-                LoadRoster();
-            }
-        }
-
-        return true;
-    }
 
     private string? GetTeamName(int slot) => (slot == 1 ? _resolvedTeam1 : _resolvedTeam2)?.Name;
 

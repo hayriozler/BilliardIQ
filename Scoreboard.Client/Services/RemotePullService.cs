@@ -175,8 +175,9 @@ public partial class RemotePullService(
         if (languageChanged)
         {
             LocalizationService.InvalidateLanguage();
-            languageSync.Notify();
         }
+
+        languageSync.Notify();
 
         await AcknowledgeAsync(http, ct);
     }
