@@ -175,11 +175,11 @@ else
         <div class="stat-group">
             <div class="stat">
                 <span class="stat-label">@L.T("Player2Avg")</span>
-                <span class="stat-value">@_current.Player2Avg.ToString("0.000")</span>
+                <span class="stat-value yellow">@_current.Player2Avg.ToString("0.000")</span>
             </div>
             <div class="stat">
                 <span class="stat-label">@L.T("HighRun")</span>
-                <span class="stat-value">@_current.Player2HighRun</span>
+                <span class="stat-value yellow">@_current.Player2HighRun</span>
             </div>
         </div>
     </footer>
@@ -1335,8 +1335,38 @@ else
         ResolvePlayers();
     }
 
+    private static readonly TimeSpan KeyDebounceWindow = TimeSpan.FromMilliseconds(50);
+    private readonly Dictionary<string, DateTime> _lastKeyAtUtc = new();
+
+    private bool IsRepeatOrBounce(KeyboardEventArgs e)
+    {
+        if (e.Key is not ("Enter" or "+" or "=" or "-" or "_"))
+        {
+            return false;
+        }
+
+        if (e.Repeat)
+        {
+            return true;
+        }
+
+        var now = DateTime.UtcNow;
+        if (_lastKeyAtUtc.TryGetValue(e.Key, out var last) && now - last < KeyDebounceWindow)
+        {
+            return true;
+        }
+
+        _lastKeyAtUtc[e.Key] = now;
+        return false;
+    }
+
     private async Task HandleKeyDown(KeyboardEventArgs e)
     {
+        if (IsRepeatOrBounce(e))
+        {
+            return;
+        }
+
         if (await TryCloseDialogWithDotOrDeleteAsync(e.Key))
         {
             StateHasChanged();
