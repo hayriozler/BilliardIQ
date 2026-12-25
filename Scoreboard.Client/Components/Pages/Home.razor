@@ -1268,15 +1268,25 @@ else
             StartedAt = firstTurnAt ?? GameStartedAt,
             EndedAt = DateTime.Now
         };
-        using var transaction = DbContext.Database.BeginTransaction();
-        DbContext.MatchResultSet.Add(matchResult);
-        DbContext.SaveChanges();
+        DbContext.Database.OpenConnection();
+        try
+        {
+            DbContext.Database.ExecuteSqlRaw("PRAGMA synchronous=FULL;");
+            using var transaction = DbContext.Database.BeginTransaction();
+            DbContext.MatchResultSet.Add(matchResult);
+            DbContext.SaveChanges();
 
-        var resultId = matchResult.Id;
-        DbContext.MatchHistorySet
-            .Where(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt)
-            .ExecuteUpdate(s => s.SetProperty(h => h.MatchResultId, resultId));
-        transaction.Commit();
+            var resultId = matchResult.Id;
+            DbContext.MatchHistorySet
+                .Where(h => h.MatchResultId == null && h.Timestamp >= GameStartedAt)
+                .ExecuteUpdate(s => s.SetProperty(h => h.MatchResultId, resultId));
+            transaction.Commit();
+        }
+        finally
+        {
+            DbContext.Database.ExecuteSqlRaw("PRAGMA synchronous=NORMAL;");
+            DbContext.Database.CloseConnection();
+        }
 
         _current.ShotClockActive = false;
         _showMatchEnd = false;

@@ -72,7 +72,7 @@ try
     builder.Services.AddRazorComponents()
         .AddInteractiveServerComponents(options => options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromSeconds(30));
 
-    builder.Services.AddDbContextFactory<DataContext>(options => options.UseSqlite($"Data Source={dbName}"));
+    builder.Services.AddDbContextFactory<DataContext>(options => options.UseSqlite($"Data Source={dbName}").AddInterceptors(new SqliteSynchronousInterceptor()));
     builder.Services.AddScoped<LocalizationService>();
     builder.Services.AddSingleton<BoardSessionGuard>();
     builder.Services.AddSingleton<LanguageSync>();
