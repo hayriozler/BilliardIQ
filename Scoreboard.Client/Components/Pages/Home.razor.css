@@ -481,6 +481,10 @@
     color: var(--red);
 }
 
+.stat-value.yellow {
+    color: var(--yellow);
+}
+
 .hcp-badge {
     margin-left: 0.5em;
     padding: 0 0.4em;
