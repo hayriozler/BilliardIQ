@@ -87,11 +87,11 @@
 		<PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" />
 		<!-- SkiaSharp: image decode/resize for ONNX preprocessing (transitively available, made explicit) -->
 		<PackageReference Include="SkiaSharp" Version="4.159.0" />
-		<PackageReference Include="QRCoder" Version="1.9.0" />
+		<PackageReference Include="QRCoder" Version="1.10.0" />
 		<!-- EmguCV: OpenCV .NET wrapper — HoughCircles + findContours for ball/corner detection -->
 		<PackageReference Include="Emgu.CV" Version="5.1.0.6721" />
 		<PackageReference Include="SSH.NET" Version="2026.0.1" />
-		<PackageReference Include="Svg.Skia" Version="5.2.5" />
+		<PackageReference Include="Svg.Skia" Version="6.0.0" />
 	</ItemGroup>
 
 	<ItemGroup>
