@@ -1357,7 +1357,7 @@ else
         ResolvePlayers();
     }
 
-    private static readonly TimeSpan KeyDebounceWindow = TimeSpan.FromMilliseconds(30);
+    private static readonly TimeSpan KeyDebounceWindow = TimeSpan.FromMilliseconds(50);
     private readonly Dictionary<string, DateTime> _lastKeyAtUtc = new();
 
     private bool IsRepeatOrBounce(KeyboardEventArgs e)
