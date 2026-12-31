@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Scoreboard.Client.Components;
 using Scoreboard.Client.Services;
 using Serilog;
+using Serilog.Extensions.Logging;
 using Serilog.Events;
 
 Log.Logger = new LoggerConfiguration().WriteTo.Console(restrictedToMinimumLevel: LogEventLevel.Error).CreateLogger();
@@ -47,8 +48,15 @@ try
         }
     }
 
+    var telemetryLogs = Telemetry.IsEnabled(builder.Configuration) ? new LoggerProviderCollection() : null;
+    if (telemetryLogs is not null)
+    {
+        loggerConfig = loggerConfig.WriteTo.Providers(telemetryLogs);
+    }
+
     Log.Logger = loggerConfig.CreateLogger();
     builder.Host.UseSerilog();
+    Telemetry.Configure(builder, telemetryLogs);
 
     AppDomain.CurrentDomain.UnhandledException += (_, e) =>
     {
