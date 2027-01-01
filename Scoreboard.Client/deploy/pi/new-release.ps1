@@ -5,6 +5,9 @@
 
 $ErrorActionPreference = "Stop"
 
+$repo = "Zeymera/BilliardIQ"
+$repoUrl = "https://github.com/$repo.git"
+
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $clientProject = Join-Path $projectRoot "Scoreboard.Client.csproj"
 $publishDir = Join-Path $projectRoot "publish-pi"
@@ -27,13 +30,13 @@ Write-Host "Project: $clientProject"
 Write-Host "Version: $version (tag $tag, expected file version $expectedFileVersion)"
 
 if (-not $NoRelease) {
-    gh release view $tag *> $null
+    gh release view $tag --repo $repo *> $null
     if ($LASTEXITCODE -eq 0) {
-        throw "Release $tag already exists. Bump <Version> in Scoreboard.Client.csproj or delete the release deliberately; nothing was changed."
+        throw "Release $tag already exists in $repo. Bump <Version> in Scoreboard.Client.csproj or delete the release deliberately; nothing was changed."
     }
-    $remoteTag = git ls-remote --tags origin "refs/tags/$tag"
+    $remoteTag = git ls-remote --tags $repoUrl "refs/tags/$tag"
     if (-not [string]::IsNullOrWhiteSpace($remoteTag)) {
-        throw "Tag $tag already exists on origin. Nothing was changed."
+        throw "Tag $tag already exists in $repo. Nothing was changed."
     }
 }
 
@@ -110,7 +113,7 @@ if ($NoRelease) {
 
 $target = git -C $projectRoot rev-parse --abbrev-ref HEAD
 Write-Host "Creating GitHub release $tag ($title) targeting $target"
-gh release create $tag $zipPath --target $target --latest --title $title --generate-notes
+gh release create $tag $zipPath --repo $repo --target $target --latest --title $title --generate-notes
 
 if ($LASTEXITCODE -ne 0) {
     throw "gh release create failed."

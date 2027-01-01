@@ -9,7 +9,7 @@ set -euo pipefail
 # Run this ON the Pi:
 #   bash update-from-latest-release.sh
 
-REPO="hayriozler/BilliardIQ"
+REPO="Zeymera/BilliardIQ"
 API_URL="https://api.github.com/repos/${REPO}/releases/latest"
 
 if [ "$(id -u)" -eq 0 ]; then
