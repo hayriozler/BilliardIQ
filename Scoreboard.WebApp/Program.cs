@@ -23,7 +23,7 @@ builder.Services.AddOpenApi();
 
 builder.Services.AddDbContext<DataContext>(options =>
 {
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"));
+    options.UseNpgsql(builder.Configuration.GetConnectionString("Default"), npgsql => npgsql.MigrationsHistoryTable("MigrationHistory"));
     if (builder.Environment.IsDevelopment())
     {
         options.EnableSensitiveDataLogging().EnableDetailedErrors();
@@ -196,7 +196,14 @@ var app = builder.Build();
 if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))
 {
     using var scope = app.Services.CreateScope();
-    await scope.ServiceProvider.GetRequiredService<DataContext>().Database.MigrateAsync();
+    var migrationContext = scope.ServiceProvider.GetRequiredService<DataContext>();
+    var migratorConnection = app.Configuration.GetConnectionString("Migrator");
+    if (!string.IsNullOrWhiteSpace(migratorConnection))
+    {
+        migrationContext.Database.SetConnectionString(migratorConnection);
+    }
+
+    await migrationContext.Database.MigrateAsync();
 }
 
 using (var backfillScope = app.Services.CreateScope())
