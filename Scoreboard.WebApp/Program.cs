@@ -11,6 +11,7 @@ using Scoreboard.WebApp.Components;
 using Scoreboard.WebApp.Data;
 using Scoreboard.WebApp.Endpoints;
 using Scoreboard.WebApp.Middlewares;
+using Scoreboard.WebApp.Observability;
 using Scoreboard.WebApp.Security;
 using Scoreboard.WebApp.Services;
 using System.Security.Claims;
@@ -191,7 +192,10 @@ if (!string.IsNullOrWhiteSpace(keysPath))
         .SetApplicationName("BilliardIQ");
 }
 
+builder.AddPrometheusMetrics();
+
 var app = builder.Build();
+app.WarnIfMetricsSkipped();
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))
 {
