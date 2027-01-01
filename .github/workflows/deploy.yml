@@ -6,6 +6,7 @@ on:
     paths:
       - Scoreboard.WebApp/**
       - Scoreboard.Common/**
+      - Postgres/**
       - docker-compose.prod.yml
       - .github/workflows/deploy.yml
   workflow_dispatch:
@@ -72,31 +73,70 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
+      - name: Create application database, users and permissions
+        env:
+          POSTGRES_USER:                       ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD:                   ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_HOST:                       ${{ vars.POSTGRES_HOST }}
+          APP_DATABASE_NAME:                   ${{ vars.APP_DATABASE_NAME }}
+          APP_DATABASE_USER:                   ${{ vars.APP_DATABASE_USER }}
+          APP_DATABASE_USER_PASSWORD:          ${{ secrets.APP_DATABASE_USER_PASSWORD }}
+          APP_DATABASE_MIGRATOR_USER:          ${{ vars.APP_DATABASE_MIGRATOR_USER }}
+          APP_DATABASE_MIGRATOR_USER_PASSWORD: ${{ secrets.APP_DATABASE_MIGRATOR_USER_PASSWORD }}
+        run: |
+          for v in POSTGRES_USER POSTGRES_PASSWORD APP_DATABASE_NAME APP_DATABASE_USER APP_DATABASE_USER_PASSWORD \
+                   APP_DATABASE_MIGRATOR_USER APP_DATABASE_MIGRATOR_USER_PASSWORD; do
+            [ -n "${!v}" ] || { echo "::error::$v is not set"; exit 1; }
+          done
+          PG_HOST="${POSTGRES_HOST:-infra-postgres}"
+          [[ "$PG_HOST" =~ ^[A-Za-z0-9_.-]+$ ]] || { echo "::error::POSTGRES_HOST must be a plain host/container name"; exit 1; }
+          trap 'rm -f provision.env' EXIT
+          {
+            printf 'PGHOST=%s\n'     "${PG_HOST}"
+            printf 'PGUSER=%s\n'     "${POSTGRES_USER}"
+            printf 'PGPASSWORD=%s\n' "${POSTGRES_PASSWORD}"
+            printf 'APP_DATABASE_NAME=%s\n'                   "${APP_DATABASE_NAME}"
+            printf 'APP_DATABASE_USER=%s\n'                   "${APP_DATABASE_USER}"
+            printf 'APP_DATABASE_USER_PASSWORD=%s\n'          "${APP_DATABASE_USER_PASSWORD}"
+            printf 'APP_DATABASE_MIGRATOR_USER=%s\n'          "${APP_DATABASE_MIGRATOR_USER}"
+            printf 'APP_DATABASE_MIGRATOR_USER_PASSWORD=%s\n' "${APP_DATABASE_MIGRATOR_USER_PASSWORD}"
+          } > provision.env
+          chmod 600 provision.env
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} "mkdir -p /opt/billiardiq"
+          scp -o StrictHostKeyChecking=no provision.env \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/billiardiq/
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} \
+            "cd /opt/billiardiq && chmod 600 provision.env && \
+             docker exec -i --env-file provision.env '${PG_HOST}' bash -s; \
+             rc=\$?; rm -f /opt/billiardiq/provision.env; exit \$rc" < Postgres/provision-app-database.sh
+
       - name: Write .env
         env:
-          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-          JWT_KEY: ${{ secrets.JWT_KEY }}
-          POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
-          POSTGRES_PORT: ${{ vars.POSTGRES_PORT || '5432' }}
-          DB_NAME: ${{ vars.DB_NAME }}
-          DB_USER: ${{ vars.DB_USER }}
-          POSTGRES_NETWORK: ${{ vars.POSTGRES_NETWORK }}
-          APP_PORT: ${{ vars.APP_PORT || '8080' }}
-          BIND_ADDRESS: ${{ vars.BIND_ADDRESS || '0.0.0.0' }}
-          HTTPS_PORT: ${{ vars.HTTPS_PORT || '443' }}
-          CERT_NAME: ${{ vars.CERT_NAME }}
-          CERT_DIR: ${{ vars.CERT_DIR || '/etc/ssl/cloudflare' }}
+          APP_DATABASE_NAME:                   ${{ vars.APP_DATABASE_NAME }}
+          APP_DATABASE_USER:                   ${{ vars.APP_DATABASE_USER }}
+          APP_DATABASE_USER_PASSWORD:          ${{ secrets.APP_DATABASE_USER_PASSWORD }}
+          APP_DATABASE_MIGRATOR_USER:          ${{ vars.APP_DATABASE_MIGRATOR_USER }}
+          APP_DATABASE_MIGRATOR_USER_PASSWORD: ${{ secrets.APP_DATABASE_MIGRATOR_USER_PASSWORD }}
+          JWT_KEY:                             ${{ secrets.JWT_KEY }}
+          POSTGRES_HOST:                       ${{ vars.POSTGRES_HOST }}
+          POSTGRES_PORT:                       ${{ vars.POSTGRES_PORT || '5432' }}
+          APP_PORT:                            ${{ vars.APP_PORT || '8080' }}
+          BIND_ADDRESS:                        ${{ vars.BIND_ADDRESS || '0.0.0.0' }}
+          HTTPS_PORT:                          ${{ vars.HTTPS_PORT || '443' }}
+          CERT_NAME:                           ${{ vars.CERT_NAME }}
+          CERT_DIR:                            ${{ vars.CERT_DIR || '/etc/ssl/cloudflare' }}
         run: |
           {
             printf 'GITHUB_REPOSITORY=%s\n' "${{ needs.build.outputs.repo_lower }}"
             printf 'IMAGE_TAG=%s\n'         "${{ github.sha }}"
-            printf 'POSTGRES_HOST=%s\n'    "${POSTGRES_HOST}"
-            printf 'POSTGRES_PORT=%s\n'    "${POSTGRES_PORT}"
-            printf 'DB_NAME=%s\n'           "${DB_NAME}"
-            printf 'DB_USER=%s\n'           "${DB_USER}"
-            printf 'POSTGRES_PASSWORD=%s\n' "${POSTGRES_PASSWORD}"
+            printf 'POSTGRES_HOST=%s\n'     "${POSTGRES_HOST}"
+            printf 'POSTGRES_PORT=%s\n'     "${POSTGRES_PORT}"
+            printf 'APP_DATABASE_NAME=%s\n'                   "${APP_DATABASE_NAME}"
+            printf 'APP_DATABASE_USER=%s\n'                   "${APP_DATABASE_USER}"
+            printf 'APP_DATABASE_USER_PASSWORD=%s\n'          "${APP_DATABASE_USER_PASSWORD}"
+            printf 'APP_DATABASE_MIGRATOR_USER=%s\n'          "${APP_DATABASE_MIGRATOR_USER}"
+            printf 'APP_DATABASE_MIGRATOR_USER_PASSWORD=%s\n' "${APP_DATABASE_MIGRATOR_USER_PASSWORD}"
             printf 'JWT_KEY=%s\n'           "${JWT_KEY}"
-            printf 'POSTGRES_NETWORK=%s\n' "${POSTGRES_NETWORK}"
             printf 'APP_PORT=%s\n'          "${APP_PORT}"
             printf 'BIND_ADDRESS=%s\n'      "${BIND_ADDRESS}"
             printf 'HTTPS_PORT=%s\n'        "${HTTPS_PORT}"
@@ -106,24 +146,29 @@ jobs:
             printf 'DEPLOY_COMMIT_DATE=%s\n' "${{ needs.build.outputs.commit_date }}"
           } > .env
 
+          sed -i 's/\$/$$/g' .env
+
       - name: Sync files
         run: |
-          ssh -o StrictHostKeyChecking=no ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} "mkdir -p /opt/billiardiq"
-          scp -o StrictHostKeyChecking=no docker-compose.prod.yml ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}:/opt/billiardiq/docker-compose.yml
-          scp -o StrictHostKeyChecking=no .env ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }}:/opt/billiardiq/.env
+          scp -o StrictHostKeyChecking=no docker-compose.prod.yml \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/billiardiq/docker-compose.yml
+          scp -o StrictHostKeyChecking=no .env \
+            ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}:/opt/billiardiq/.env
 
       - name: Deploy container
         run: |
-            ssh -o StrictHostKeyChecking=no ${{ vars.SSH_USER }}@${{ vars.SSH_HOST }} << 'SSH'
+            ssh -o StrictHostKeyChecking=no ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }} << 'SSH'
               set -e
               cd /opt/billiardiq
+
+              docker network inspect "${INFRA_NETWORK_NAME:-infra-net}" >/dev/null
 
               DOCKER_CONFIG=$(mktemp -d)
               export DOCKER_CONFIG
               echo "${{ secrets.GITHUB_TOKEN }}" | \
                 docker login ghcr.io -u ${{ github.actor }} --password-stdin
 
-              docker rm -f billardiq-webapp 2>/dev/null || true
+              docker compose down --remove-orphans
               docker compose pull webapp
               docker compose up -d --no-deps webapp
 
@@ -131,7 +176,7 @@ jobs:
               rm -rf "$DOCKER_CONFIG"
 
               echo "Waiting for the webapp to start..."
-              sleep 15
+              sleep 20
               state=$(docker inspect --format='{{.State.Status}}' billiardiq-webapp)
               echo "billiardiq-webapp: $state"
               if [ "$state" != "running" ]; then
@@ -140,7 +185,8 @@ jobs:
               fi
 
               echo "Pruning Docker artifacts older than 48h..."
-              docker image prune -af --filter "until=48h" || true
+              docker image   prune -af --filter "until=48h" || true
+              docker builder prune -af --filter "until=48h" || true
               df -h | head -5
               echo "Deploy complete."
             SSH

@@ -18,7 +18,13 @@ services:
       Database__MigrateOnStartup: "true"
       DataProtection__KeysPath: /app/keys
       Jwt__Key: ${JWT_KEY}
-      ConnectionStrings__Default: Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: >-
+        Host=${POSTGRES_HOST:-infra-postgres};Port=${POSTGRES_PORT:-5432};Database=${APP_DATABASE_NAME};
+        Username=${APP_DATABASE_USER};Password=${APP_DATABASE_USER_PASSWORD}
+      ConnectionStrings__Migrator: >-
+        Host=${POSTGRES_HOST:-infra-postgres};Port=${POSTGRES_PORT:-5432};Database=${APP_DATABASE_NAME};
+        Username=${APP_DATABASE_MIGRATOR_USER};Password=${APP_DATABASE_MIGRATOR_USER_PASSWORD}
+      Metrics__PrometheusPort: ${METRICS_PROMETHEUS_PORT:-9464}
     ports:
       - "${BIND_ADDRESS}:${HTTPS_PORT}:8443"
       - "127.0.0.1:${APP_PORT}:8080"
@@ -27,12 +33,17 @@ services:
       - webapp-players:/app/wwwroot/Players
       - webapp-keys:/app/keys
     networks:
-      - database
+      infra:
+        aliases:
+          - billiardiq-webapp
+    logging:
+      driver: "json-file"
+      options: { max-size: "100m", max-file: "10" }
 
 networks:
-  database:
+  infra:
+    name: ${INFRA_NETWORK_NAME:-infra-net}
     external: true
-    name: ${POSTGRES_NETWORK}
 
 volumes:
   webapp-players:
