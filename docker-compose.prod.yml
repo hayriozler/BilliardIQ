@@ -18,7 +18,7 @@ services:
       Database__MigrateOnStartup: "true"
       DataProtection__KeysPath: /app/keys
       Jwt__Key: ${JWT_KEY}
-      ConnectionStrings__Default: Host=${DB_HOST};Port=${DB_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Default: Host=${POSTGRES_HOST};Port=${POSTGRES_PORT};Database=${DB_NAME};Username=${DB_USER};Password=${POSTGRES_PASSWORD}
     ports:
       - "${BIND_ADDRESS}:${HTTPS_PORT}:8443"
       - "127.0.0.1:${APP_PORT}:8080"
@@ -32,7 +32,7 @@ services:
 networks:
   database:
     external: true
-    name: ${DB_NETWORK}
+    name: ${POSTGRES_NETWORK}
 
 volumes:
   webapp-players:

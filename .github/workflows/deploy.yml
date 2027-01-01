@@ -76,11 +76,11 @@ jobs:
         env:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           JWT_KEY: ${{ secrets.JWT_KEY }}
-          DB_HOST: ${{ vars.DB_HOST }}
-          DB_PORT: ${{ vars.DB_PORT || '5432' }}
+          POSTGRES_HOST: ${{ vars.POSTGRES_HOST }}
+          POSTGRES_PORT: ${{ vars.POSTGRES_PORT || '5432' }}
           DB_NAME: ${{ vars.DB_NAME }}
           DB_USER: ${{ vars.DB_USER }}
-          DB_NETWORK: ${{ vars.DB_NETWORK }}
+          POSTGRES_NETWORK: ${{ vars.POSTGRES_NETWORK }}
           APP_PORT: ${{ vars.APP_PORT || '8080' }}
           BIND_ADDRESS: ${{ vars.BIND_ADDRESS || '0.0.0.0' }}
           HTTPS_PORT: ${{ vars.HTTPS_PORT || '443' }}
@@ -90,13 +90,13 @@ jobs:
           {
             printf 'GITHUB_REPOSITORY=%s\n' "${{ needs.build.outputs.repo_lower }}"
             printf 'IMAGE_TAG=%s\n'         "${{ github.sha }}"
-            printf 'DB_HOST=%s\n'           "${DB_HOST}"
-            printf 'DB_PORT=%s\n'           "${DB_PORT}"
+            printf 'POSTGRES_HOST=%s\n'    "${POSTGRES_HOST}"
+            printf 'POSTGRES_PORT=%s\n'    "${POSTGRES_PORT}"
             printf 'DB_NAME=%s\n'           "${DB_NAME}"
             printf 'DB_USER=%s\n'           "${DB_USER}"
             printf 'POSTGRES_PASSWORD=%s\n' "${POSTGRES_PASSWORD}"
             printf 'JWT_KEY=%s\n'           "${JWT_KEY}"
-            printf 'DB_NETWORK=%s\n'        "${DB_NETWORK}"
+            printf 'POSTGRES_NETWORK=%s\n' "${POSTGRES_NETWORK}"
             printf 'APP_PORT=%s\n'          "${APP_PORT}"
             printf 'BIND_ADDRESS=%s\n'      "${BIND_ADDRESS}"
             printf 'HTTPS_PORT=%s\n'        "${HTTPS_PORT}"
