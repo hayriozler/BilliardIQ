@@ -3,17 +3,9 @@ services:
     image: ghcr.io/${GITHUB_REPOSITORY}/webapp:${IMAGE_TAG}
     container_name: billiardiq-webapp
     restart: unless-stopped
-    # /etc/ssl/cloudflare is shared with the StreamCircle host. Its deploy runs
-    # `chown root:1001 /etc/ssl/cloudflare/*.{pem,key}; chmod 640` on every run, which includes
-    # the billiardiq.com files. The app user (uid 1654) is not in that group, so add it explicitly.
-    group_add:
-      - "1001"
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ASPNETCORE_HTTP_PORTS: "8080"
-      ASPNETCORE_HTTPS_PORTS: "8443"
-      ASPNETCORE_Kestrel__Certificates__Default__Path: /certs/${CERT_NAME}.pem
-      ASPNETCORE_Kestrel__Certificates__Default__KeyPath: /certs/${CERT_NAME}.key
+      ASPNETCORE_HTTP_PORTS: ${BILLIARDIQ_PORT:?BILLIARDIQ_PORT is required (org variable)}
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       Database__MigrateOnStartup: "true"
       DataProtection__KeysPath: /app/keys
@@ -28,15 +20,15 @@ services:
       OTEL_EXPORTER_OTLP_PROTOCOL: ${OTEL_EXPORTER_OTLP_PROTOCOL:-}
       OTEL_SERVICE_NAME: ${OTEL_SERVICE_NAME:-}
       OTEL_RESOURCE_ATTRIBUTES: ${OTEL_RESOURCE_ATTRIBUTES:-}
-    ports:
-      - "${BIND_ADDRESS}:${HTTPS_PORT}:8443"
-      - "127.0.0.1:${APP_PORT}:8080"
+    expose:
+      - "${BILLIARDIQ_PORT:?BILLIARDIQ_PORT is required (org variable)}"
     volumes:
-      - ${CERT_DIR}:/certs:ro
       - webapp-players:/app/wwwroot/Players
       - webapp-keys:/app/keys
     networks:
-      - infra
+      infra:
+        aliases:
+          - billiardiq-webapp
     logging:
       driver: "json-file"
       options: { max-size: "100m", max-file: "10" }

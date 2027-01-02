@@ -120,11 +120,7 @@ jobs:
           JWT_KEY:                             ${{ secrets.JWT_KEY }}
           POSTGRES_HOST:                       ${{ vars.POSTGRES_HOST }}
           POSTGRES_PORT:                       ${{ vars.POSTGRES_PORT || '5432' }}
-          APP_PORT:                            ${{ vars.APP_PORT || '8080' }}
-          BIND_ADDRESS:                        ${{ vars.BIND_ADDRESS || '0.0.0.0' }}
-          HTTPS_PORT:                          ${{ vars.HTTPS_PORT || '443' }}
-          CERT_NAME:                           ${{ vars.CERT_NAME }}
-          CERT_DIR:                            ${{ vars.CERT_DIR || '/etc/ssl/cloudflare' }}
+          BILLIARDIQ_PORT:                     ${{ vars.BILLIARDIQ_PORT }}
           OTEL_EXPORTER_OTLP_ENDPOINT:         ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
           OTEL_EXPORTER_OTLP_ENDPOINT_PORT:    ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT_PORT }}
           OTEL_EXPORTER_OTLP_PROTOCOL:         ${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}
@@ -147,11 +143,7 @@ jobs:
             printf 'APP_DATABASE_MIGRATOR_USER=%s\n'          "${APP_DATABASE_MIGRATOR_USER}"
             printf 'APP_DATABASE_MIGRATOR_USER_PASSWORD=%s\n' "${APP_DATABASE_MIGRATOR_USER_PASSWORD}"
             printf 'JWT_KEY=%s\n'           "${JWT_KEY}"
-            printf 'APP_PORT=%s\n'          "${APP_PORT}"
-            printf 'BIND_ADDRESS=%s\n'      "${BIND_ADDRESS}"
-            printf 'HTTPS_PORT=%s\n'        "${HTTPS_PORT}"
-            printf 'CERT_NAME=%s\n'         "${CERT_NAME}"
-            printf 'CERT_DIR=%s\n'          "${CERT_DIR}"
+            printf 'BILLIARDIQ_PORT=%s\n' "${BILLIARDIQ_PORT}"
             [ -z "${otlp_endpoint}" ] || printf 'OTEL_EXPORTER_OTLP_ENDPOINT=%s\n' "${otlp_endpoint}"
             printf 'OTEL_EXPORTER_OTLP_PROTOCOL=%s\n' "${OTEL_EXPORTER_OTLP_PROTOCOL}"
             printf 'OTEL_SERVICE_NAME=%s\n' "${OTEL_SERVICE_NAME}"
