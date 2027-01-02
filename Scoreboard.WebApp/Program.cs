@@ -83,10 +83,13 @@ builder.Services.AddScoped<IOrganizationService>(sp => sp.GetRequiredService<Org
 builder.Services.AddScoped<TenantContext>();
 builder.Services.AddScoped<ScopedRunner>();
 
+var clientOrigins = builder.Configuration
+    .GetSection("ClientOrigins")
+    .Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
     options.AddPolicy(clientCorsPolicy, policy => policy
-        .WithOrigins(builder.Configuration.GetSection("ClientOrigins").Get<string[]>() ??
-            ["https://localhost:7272", "http://localhost:5098"])
+        .WithOrigins(clientOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod()));
 
