@@ -36,9 +36,7 @@ services:
       - webapp-players:/app/wwwroot/Players
       - webapp-keys:/app/keys
     networks:
-      infra:
-        aliases:
-          - billiardiq-webapp
+      - infra
     logging:
       driver: "json-file"
       options: { max-size: "100m", max-file: "10" }
