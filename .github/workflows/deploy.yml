@@ -125,6 +125,10 @@ jobs:
           HTTPS_PORT:                          ${{ vars.HTTPS_PORT || '443' }}
           CERT_NAME:                           ${{ vars.CERT_NAME }}
           CERT_DIR:                            ${{ vars.CERT_DIR || '/etc/ssl/cloudflare' }}
+          OTEL_EXPORTER_OTLP_ENDPOINT:         ${{ vars.OTEL_EXPORTER_OTLP_ENDPOINT }}
+          OTEL_EXPORTER_OTLP_PROTOCOL:         ${{ vars.OTEL_EXPORTER_OTLP_PROTOCOL }}
+          OTEL_SERVICE_NAME:                   ${{ vars.OTEL_SERVICE_NAME }}
+          OTEL_RESOURCE_ATTRIBUTES:            ${{ vars.OTEL_RESOURCE_ATTRIBUTES }}
         run: |
           {
             printf 'GITHUB_REPOSITORY=%s\n' "${{ needs.build.outputs.repo_lower }}"
@@ -142,6 +146,10 @@ jobs:
             printf 'HTTPS_PORT=%s\n'        "${HTTPS_PORT}"
             printf 'CERT_NAME=%s\n'         "${CERT_NAME}"
             printf 'CERT_DIR=%s\n'          "${CERT_DIR}"
+            printf 'OTEL_EXPORTER_OTLP_ENDPOINT=%s\n' "${OTEL_EXPORTER_OTLP_ENDPOINT}"
+            printf 'OTEL_EXPORTER_OTLP_PROTOCOL=%s\n' "${OTEL_EXPORTER_OTLP_PROTOCOL}"
+            printf 'OTEL_SERVICE_NAME=%s\n' "${OTEL_SERVICE_NAME}"
+            printf 'OTEL_RESOURCE_ATTRIBUTES=%s\n' "${OTEL_RESOURCE_ATTRIBUTES}"
             printf 'DEPLOY_COMMIT_SHA=%s\n'  "${{ needs.build.outputs.commit_sha_short }}"
             printf 'DEPLOY_COMMIT_DATE=%s\n' "${{ needs.build.outputs.commit_date }}"
           } > .env

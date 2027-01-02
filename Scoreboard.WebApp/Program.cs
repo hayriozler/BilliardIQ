@@ -192,10 +192,9 @@ if (!string.IsNullOrWhiteSpace(keysPath))
         .SetApplicationName("BilliardIQ");
 }
 
-builder.AddPrometheusMetrics();
+builder.AddTelemetry();
 
 var app = builder.Build();
-app.WarnIfMetricsSkipped();
 
 if (app.Configuration.GetValue("Database:MigrateOnStartup", app.Environment.IsDevelopment()))
 {
