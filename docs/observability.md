@@ -41,3 +41,15 @@ The default .NET console logger is removed while export is on.
   secret with no name in front of it.
 - EF Core command log events (only present if the log level is lowered to Information) have their SQL text replaced outside Development.
 - Do not put personal data (player names) into span tags or log scopes; use ids.
+
+## WebApp deploy
+
+The WebApp sends only OTLP to the shared collector; nothing is scraped. The deploy workflow builds the endpoint from two
+organization variables, `OTEL_EXPORTER_OTLP_ENDPOINT` (for example `http://otel-collector`) and
+`OTEL_EXPORTER_OTLP_ENDPOINT_PORT` (for example `4317`), and writes the result as `OTEL_EXPORTER_OTLP_ENDPOINT` into `.env`.
+
+- Endpoint empty: nothing is written and nothing is exported.
+- Endpoint set, port empty: the endpoint is used as it is.
+- Endpoint already ends in `:digits`: the port is not added a second time.
+
+`OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_SERVICE_NAME` and `OTEL_RESOURCE_ATTRIBUTES` are read from optional variables of the same names and default to empty.
